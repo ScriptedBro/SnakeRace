@@ -1,0 +1,19 @@
+# The Katana RPC endpoint
+rpc_url = "http://localhost:5050"
+
+# Path to your world manifest (preload models and contracts)
+manifest_path = "/home/fredrick/Desktop/Try Dojo/dojo-intro/contracts/manifest_dev.json"
+
+# World to index (explicit)
+[world]
+world_address = "0x510876811c1ae4530fee91f1425a8890d1c2f1c88571440159efdd7bb3f796f"
+
+# Server configuration
+[server]
+http_addr = "127.0.0.1"
+http_port = 8080
+log_level = "info"
+
+# Enable CORS for local frontend (Vite runs on 5173)
+# Use ["*"] to allow all origins, or list specific origins
+http_cors_origins = ["*"]

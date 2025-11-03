@@ -1,0 +1,694 @@
+<!doctype html>
+
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+
+  <body class="h-screen w-screen overflow-hidden bg-board text-white">
+    <div class="h-full w-full flex flex-col">
+      <!-- Header -->
+      <div class="flex items-center justify-between p-2 sm:p-3 lg:p-4 border-b-2 border-dashed border-slate-600">
+        <h1 class="text-base sm:text-lg lg:text-xl font-bold font-mono">🐍 Snake Race <span class="text-blue-400 hidden sm:inline">(on Starknet)</span><span class="text-blue-400 sm:hidden">(Starknet)</span></h1>
+        <button id="controller-button" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm whitespace-nowrap font-semibold transition-colors">Connect Wallet</button>
+      </div>
+
+      <!-- Main Content: Sidebar + Game Grid -->
+      <div class="flex-1 flex flex-col lg:flex-row gap-2 sm:gap-3 lg:gap-4 overflow-hidden p-1.5 sm:p-2 lg:p-3">
+        <!-- Left Sidebar -->
+        <div class="flex-shrink-0 w-full sm:w-[240px] lg:w-[280px] xl:w-[320px] flex flex-row lg:flex-col gap-2 sm:gap-3 overflow-x-auto lg:overflow-x-visible overflow-y-auto lg:overflow-y-auto max-h-full">
+          <!-- Stats Panel -->
+          <div class="border-2 border-dashed border-slate-600 bg-slate-950 p-1.5 sm:p-2 lg:p-3 xl:p-4 font-mono flex-shrink-0 min-w-[150px] xs:min-w-[160px] sm:min-w-[180px] lg:min-w-0">
+            <div class="mb-1.5 sm:mb-2 lg:mb-3"></div>
+            <div id="timer-display" class="mb-1 sm:mb-1.5 lg:mb-2 text-[10px] xs:text-xs sm:text-sm lg:text-base text-slate-300 leading-tight">⏱️ Timer: <span class="text-pink-400">120s</span></div>
+            <div id="score-display" class="mb-1 sm:mb-1.5 lg:mb-2 text-[10px] xs:text-xs sm:text-sm lg:text-base text-slate-300 leading-tight">💰 Score: <span class="text-pink-400">0</span></div>
+            <div id="highscore-display" class="mb-1 sm:mb-1.5 lg:mb-2 text-[10px] xs:text-xs sm:text-sm lg:text-base text-slate-300 leading-tight">🏆 Highscore: <span class="text-yellow-400">0</span></div>
+            <div id="ai-display" class="mb-1 sm:mb-1.5 lg:mb-2 text-[10px] xs:text-xs sm:text-sm lg:text-base text-slate-300 leading-tight">🤖 AI Score: <span class="text-pink-400">0</span></div>
+            <div id="power-display" class="mb-1 sm:mb-1.5 lg:mb-2 text-[10px] xs:text-xs sm:text-sm lg:text-base text-slate-300 leading-tight truncate">⚡ Power: <span class="text-purple-400">None</span></div>
+            <div id="status-display" class="text-[10px] xs:text-xs sm:text-sm lg:text-base text-slate-300 leading-tight">🎮 Status: <span class="text-green-400">Idle</span></div>
+          </div>
+
+          <!-- AI Mode Selection -->
+          <div class="p-2.5 sm:p-3.5 rounded-lg bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 shadow-lg space-y-2 sm:space-y-2.5 flex-shrink-0 min-w-[160px] sm:min-w-[180px] lg:min-w-0">
+            <label for="ai-mode-select" class="block text-xs sm:text-sm text-slate-200 font-bold mb-2 sm:mb-2.5 flex items-center gap-1.5">
+              <span class="text-base sm:text-lg">🎮</span>
+              <span>AI Difficulty</span>
+            </label>
+            <select id="ai-mode-select" class="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold border-2 border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-inner appearance-none bg-gradient-to-b from-slate-700 to-slate-800">
+              <option value="0" class="bg-slate-800 text-blue-300">🟢 Easy</option>
+              <option value="1" class="bg-slate-800 text-yellow-300">🟡 Medium</option>
+              <option value="2" class="bg-slate-800 text-red-300">🔴 Hard</option>
+            </select>
+            <div id="mode-description" class="text-[10px] xs:text-xs sm:text-xs text-slate-400 mt-1 px-1">
+              <span id="mode-desc-text" class="text-blue-400">Slower AI speed</span>
+            </div>
+          </div>
+          <!-- Start Button & Pause Button -->
+          <div class="p-2 sm:p-3 rounded bg-slate-800 space-y-1.5 sm:space-y-2 flex-shrink-0 min-w-[140px] sm:min-w-[160px] lg:min-w-0">
+            <button id="start-button" class="w-full px-2 sm:px-3 py-1.5 sm:py-2 rounded bg-green-600 hover:bg-green-700 disabled:opacity-50 text-xs sm:text-sm font-semibold" disabled>Start</button>
+            <button id="pause-button" class="w-full px-2 sm:px-3 py-1.5 sm:py-2 rounded bg-yellow-600 hover:bg-yellow-700 disabled:opacity-50 text-xs sm:text-sm font-semibold hidden" disabled>⏸️ Pause</button>
+          </div>
+
+          <!-- Controls -->
+          <div class="p-2 sm:p-3 rounded bg-slate-800 flex-shrink-0 min-w-[140px] sm:min-w-[160px] lg:min-w-0">
+            <div class="text-[10px] xs:text-xs sm:text-sm text-slate-300 leading-tight">Controls: Arrow keys or WASD</div>
+            <div class="text-[10px] xs:text-xs sm:text-sm text-slate-400 mt-0.5 sm:mt-1 leading-tight">Pause: Spacebar or Pause button</div>
+          </div>
+
+          <!-- Power Ups Guide -->
+          <div class="border-2 border-dashed border-slate-600 bg-slate-950 p-1.5 sm:p-2 lg:p-3 xl:p-4 font-mono flex-shrink-0 min-w-[150px] xs:min-w-[160px] sm:min-w-[180px] lg:min-w-0">
+            <div class="mb-1.5 sm:mb-2 lg:mb-3 text-[10px] xs:text-xs sm:text-sm lg:text-base text-slate-300 font-semibold">⚡ Power Ups</div>
+            <div class="space-y-1.5 sm:space-y-2 lg:space-y-3 text-[9px] xs:text-[10px] sm:text-xs lg:text-sm">
+              <div class="border-l-2 border-purple-500 pl-1.5 sm:pl-2">
+                <div class="text-slate-300 leading-tight">💎 <span class="text-purple-400 font-semibold">DoublePoints</span></div>
+                <div class="text-slate-400 mt-0.5 sm:mt-1 ml-2 sm:ml-4 text-[9px] xs:text-[10px] sm:text-xs leading-tight">Doubles score gain for 10 seconds</div>
+              </div>
+              <div class="border-l-2 border-pink-500 pl-1.5 sm:pl-2">
+                <div class="text-slate-300 leading-tight">🧊 <span class="text-pink-400 font-semibold">Freeze</span></div>
+                <div class="text-slate-400 mt-0.5 sm:mt-1 ml-2 sm:ml-4 text-[9px] xs:text-[10px] sm:text-xs leading-tight">Temporarily stops AI from moving</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Grid - Right Side -->
+        <div class="flex-1 flex items-center justify-center bg-slate-900 rounded relative overflow-hidden min-w-0 min-h-[300px] sm:min-h-[400px]">
+          <!-- Help Button & Leaderboard Button -->
+          <div class="absolute top-1.5 sm:top-2 right-1.5 sm:right-2 z-10 flex flex-col sm:flex-row gap-1.5 sm:gap-2">
+            <button id="leaderboard-button" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold shadow-lg whitespace-nowrap">
+              🏆 <span class="hidden sm:inline">Leaderboard</span><span class="sm:hidden">🏆</span>
+            </button>
+            <button id="help-button" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-lg whitespace-nowrap">
+              ❓ <span class="hidden sm:inline">Help</span><span class="sm:hidden">❓</span>
+            </button>
+          </div>
+          <div id="grid-container" class="grid-container-responsive relative">
+            <div id="grid" class="grid-20 gap-[2px] sm:gap-[3px] w-full h-full ring-2 ring-slate-700"></div>
+            <canvas id="apple-canvas" class="absolute inset-0 pointer-events-none w-full h-full"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <!-- Winner Modal -->
+  <div id="winner-modal" class="fixed inset-0 hidden items-center justify-center bg-black/60 z-50 p-4">
+    <div class="bg-slate-900 rounded-lg p-4 sm:p-6 w-full max-w-[320px] sm:max-w-[400px] text-center space-y-3 ring-1 ring-slate-700">
+      <div id="winner-title" class="text-lg sm:text-xl font-semibold">Game Over</div>
+      <div id="winner-body" class="text-slate-300 text-sm sm:text-base">Player 0 - 0 AI</div>
+      <button id="close-modal" class="mt-2 px-4 sm:px-6 py-1.5 sm:py-2 rounded bg-slate-700 hover:bg-slate-600 text-sm sm:text-base">Close</button>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="leaderboard-modal" class="fixed inset-0 hidden items-center justify-center bg-black/60 z-50 p-2 sm:p-4">
+    <div class="bg-slate-900 rounded-lg p-4 sm:p-6 w-full max-w-[95vw] sm:max-w-[600px] max-h-[95vh] sm:max-h-[90vh] overflow-y-auto ring-1 ring-slate-700">
+      <div class="flex justify-between items-center mb-3 sm:mb-4">
+        <h2 class="text-xl sm:text-2xl font-bold text-white">🏆 Leaderboard</h2>
+        <button id="close-leaderboard-modal" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-white text-sm sm:text-base">✕ <span class="hidden sm:inline">Close</span></button>
+      </div>
+      
+      <!-- Mode Selection Tabs -->
+      <div class="flex gap-1 sm:gap-2 mb-3 sm:mb-4 border-b border-slate-700 overflow-x-auto">
+        <button id="leaderboard-mode-easy" class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-blue-400 border-b-2 border-blue-400 whitespace-nowrap" onclick="switchLeaderboardMode(0)">Easy</button>
+        <button id="leaderboard-mode-medium" class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-400 hover:text-yellow-400 whitespace-nowrap" onclick="switchLeaderboardMode(1)">Medium</button>
+        <button id="leaderboard-mode-hard" class="px-2 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-400 hover:text-red-400 whitespace-nowrap" onclick="switchLeaderboardMode(2)">Hard</button>
+      </div>
+      
+      <div id="leaderboard-loading" class="text-center py-8 text-slate-400">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+        <p class="mt-2">Loading leaderboard...</p>
+      </div>
+      
+      <div id="leaderboard-content" class="hidden">
+        <div class="space-y-1 sm:space-y-2">
+          <div class="grid grid-cols-12 gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-800 rounded font-semibold text-xs sm:text-sm text-slate-300">
+            <div class="col-span-1 text-center">#</div>
+            <div class="col-span-7 sm:col-span-7">Player Address</div>
+            <div class="col-span-4 sm:col-span-4 text-right">Highscore</div>
+          </div>
+          <div id="leaderboard-list" class="space-y-1">
+            <!-- Leaderboard entries will be inserted here -->
+          </div>
+        </div>
+      </div>
+      
+      <div id="leaderboard-error" class="hidden text-center py-8 text-red-400">
+        <p>Failed to load leaderboard. Please try again.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="fixed inset-0 hidden items-center justify-center bg-black/60 z-50 p-2 sm:p-4">
+    <div class="bg-slate-900 rounded-lg p-4 sm:p-6 w-full max-w-[95vw] sm:max-w-[700px] max-h-[95vh] sm:max-h-[90vh] overflow-y-auto ring-1 ring-slate-700">
+      <div class="flex justify-between items-center mb-3 sm:mb-4">
+        <h2 class="text-xl sm:text-2xl font-bold text-white">📖 How to Play</h2>
+        <button id="close-help-modal" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-white text-sm sm:text-base">✕ <span class="hidden sm:inline">Close</span></button>
+      </div>
+      
+      <div class="space-y-4 sm:space-y-5 text-slate-300 text-xs sm:text-sm">
+        <!-- Game Objective -->
+        <section>
+          <h3 class="text-base sm:text-lg font-semibold text-white mb-1.5 sm:mb-2">🎯 Objective</h3>
+          <p>Compete against an AI snake in a race to eat apples. The player with the highest score when time runs out (2 minutes) wins! <strong>🎉 Bonus:</strong> When you win, your score doubles!</p>
+        </section>
+
+        <!-- Controls -->
+        <section>
+          <h3 class="text-base sm:text-lg font-semibold text-white mb-1.5 sm:mb-2">🎮 Controls</h3>
+          <ul class="list-disc list-inside space-y-1 ml-2 text-xs sm:text-sm">
+            <li><strong>Movement:</strong> Use Arrow keys (↑↓←→) or WASD keys</li>
+            <li><strong>Pause:</strong> Press Spacebar or click the Pause button</li>
+            <li><strong>Start Game:</strong> Click the "Start" button after connecting your wallet</li>
+          </ul>
+        </section>
+
+        <!-- Scoring -->
+        <section>
+          <h3 class="text-base sm:text-lg font-semibold text-white mb-1.5 sm:mb-2">💰 Scoring</h3>
+          <ul class="list-disc list-inside space-y-1 ml-2 text-xs sm:text-sm">
+            <li>Each apple eaten gives you <strong>+10 points</strong></li>
+            <li>Your snake grows longer each time you eat an apple</li>
+            <li><strong>🎉 Bonus:</strong> When you win, your score is <strong>doubled</strong> and your highscore is updated immediately!</li>
+            <li>Highscore automatically updates on-chain when you beat your previous best</li>
+            <li>If your snake touches itself or a wall, your score resets to 0</li>
+          </ul>
+        </section>
+
+        <!-- Power-ups -->
+        <section>
+          <h3 class="text-base sm:text-lg font-semibold text-white mb-1.5 sm:mb-2">⚡ Power-Ups</h3>
+          <p class="mb-2 sm:mb-3 text-xs sm:text-sm">Power-ups spawn randomly on the grid. Simply move your snake over them to activate!</p>
+          
+          <div class="space-y-2 sm:space-y-3 ml-2">
+            <div class="border-l-4 border-purple-500 pl-3 py-2 bg-slate-800/50 rounded">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-2xl">💎</span>
+                <span class="font-semibold text-purple-400">Double Points</span>
+              </div>
+              <p class="text-xs text-slate-400">Doubles your score gain for <strong>10 seconds</strong> after activation. Each apple eaten gives <strong>+20 points</strong> instead of +10 while active.</p>
+            </div>
+            
+            <div class="border-l-4 border-pink-500 pl-3 py-2 bg-slate-800/50 rounded">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-2xl">🧊</span>
+                <span class="font-semibold text-pink-400">Freeze</span>
+              </div>
+              <p class="text-xs text-slate-400">Temporarily stops the AI snake from moving for <strong>10 seconds</strong>, giving you a competitive advantage!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Power-up Timing -->
+        <section>
+          <h3 class="text-base sm:text-lg font-semibold text-white mb-1.5 sm:mb-2">⏰ Power-Up Spawn Timing</h3>
+          <ul class="list-disc list-inside space-y-1 ml-2 text-xs sm:text-sm">
+            <li>Power-ups spawn automatically every <strong>30 seconds</strong> during gameplay</li>
+            <li>Only one power-up can be active at a time</li>
+            <li>If a power-up is not eaten, it disappears after <strong>5 seconds</strong></li>
+            <li>Power-up type (Double Points or Freeze) is randomly selected</li>
+          </ul>
+        </section>
+
+        <!-- Game Rules -->
+        <section>
+          <h3 class="text-base sm:text-lg font-semibold text-white mb-1.5 sm:mb-2">⚠️ Game Rules</h3>
+          <ul class="list-disc list-inside space-y-1 ml-2 text-xs sm:text-sm">
+            <li>Game duration: <strong>2 minutes (120 seconds)</strong></li>
+            <li>If you hit a wall, your score resets and the AI wins</li>
+            <li>If your snake touches itself, your score resets and the AI wins</li>
+            <li>If the AI snake touches itself, the AI score resets and you win</li>
+            <li>If time runs out, the player with the highest score wins</li>
+            <li>In case of a tie, it's a draw game</li>
+          </ul>
+        </section>
+
+        <!-- Tips -->
+        <section>
+          <h3 class="text-base sm:text-lg font-semibold text-white mb-1.5 sm:mb-2">💡 Pro Tips</h3>
+          <ul class="list-disc list-inside space-y-1 ml-2 text-xs sm:text-sm">
+            <li>Plan your path to avoid hitting yourself</li>
+            <li>Use the Freeze power-up strategically when the AI is close to an apple</li>
+            <li>Activate Double Points before eating multiple apples for maximum score</li>
+            <li>Watch the timer - plan your final moves carefully</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+    <script type="module">
+      import Controller from '@cartridge/controller';
+      import { init, ToriiQueryBuilder, KeysClause } from '@dojoengine/sdk';
+
+      import controllerOpts from './controller.js';
+      import { initGame, updateFromEntitiesData } from './game.js';
+
+      import manifest from '../contracts/manifest_dev.json' assert { type: 'json' };
+
+      // Help Modal functionality
+      const helpButton = document.getElementById('help-button');
+      const helpModal = document.getElementById('help-modal');
+      const closeHelpModal = document.getElementById('close-help-modal');
+
+      function openHelpModal() {
+        if (helpModal) {
+          helpModal.classList.remove('hidden');
+          helpModal.classList.add('flex');
+        }
+      }
+
+      function closeHelpModalHandler() {
+        if (helpModal) {
+          helpModal.classList.add('hidden');
+          helpModal.classList.remove('flex');
+        }
+      }
+
+      if (helpButton) {
+        helpButton.addEventListener('click', openHelpModal);
+      }
+
+      if (closeHelpModal) {
+        closeHelpModal.addEventListener('click', closeHelpModalHandler);
+      }
+
+      // Close modal on Escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && helpModal && !helpModal.classList.contains('hidden')) {
+          closeHelpModalHandler();
+        }
+      });
+
+      // Close modal when clicking outside
+      if (helpModal) {
+        helpModal.addEventListener('click', (e) => {
+          if (e.target === helpModal) {
+            closeHelpModalHandler();
+          }
+        });
+      }
+
+      // Leaderboard Modal functionality
+      const leaderboardButton = document.getElementById('leaderboard-button');
+      const leaderboardModal = document.getElementById('leaderboard-modal');
+      const closeLeaderboardModal = document.getElementById('close-leaderboard-modal');
+      const leaderboardLoading = document.getElementById('leaderboard-loading');
+      const leaderboardContent = document.getElementById('leaderboard-content');
+      const leaderboardError = document.getElementById('leaderboard-error');
+      const leaderboardList = document.getElementById('leaderboard-list');
+
+      function formatAddress(address) {
+        if (!address) return 'N/A';
+        // Convert to string and truncate: first 6 chars + ... + last 4 chars
+        const addr = typeof address === 'string' ? address : address.toString();
+        if (addr.length <= 10) return addr;
+        return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+      }
+
+      async function fetchLeaderboard() {
+        try {
+          // Show loading state
+          leaderboardLoading.classList.remove('hidden');
+          leaderboardContent.classList.add('hidden');
+          leaderboardError.classList.add('hidden');
+
+          // Try GraphQL query first
+          let highscores = [];
+          
+          try {
+            // Query Torii GraphQL API for LeaderboardEntry models (on-chain leaderboard) filtered by mode
+            // Mode is the first key, rank is the second key
+            const modeKey = currentLeaderboardMode.toString();
+            console.log('Fetching leaderboard for mode:', currentLeaderboardMode, 'modeKey:', modeKey);
+            const query = `
+              query {
+                models(where: { model: "di-LeaderboardEntry", keys: ["${modeKey}"] }, limit: 100) {
+                  edges {
+                    node {
+                      keys
+                      models {
+                        ... on di_LeaderboardEntry {
+                          rank
+                          player
+                          score
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `;
+
+            const response = await fetch('http://localhost:8080/graphql', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ query }),
+            });
+
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (result.errors) {
+              console.warn('GraphQL errors:', result.errors);
+              throw new Error(result.errors[0].message);
+            }
+
+            // Extract leaderboard entries from GraphQL response
+            // Rank is a key field, so extract it from keys array
+            if (result.data?.models?.edges) {
+              result.data.models.edges.forEach((edge) => {
+                const node = edge.node;
+                // Mode is first key, rank is second key
+                let mode = -1;
+                let rank = 0;
+                if (node.keys && node.keys.length > 0) {
+                  mode = parseInt(node.keys[0]) || -1;
+                  if (node.keys.length > 1) {
+                    rank = parseInt(node.keys[1]) || 0;
+                  }
+                }
+                // Only include entries for the current leaderboard mode
+                if (mode === currentLeaderboardMode && node.models && node.models.length > 0) {
+                  const entry = node.models.find(m => m.__typename === 'di_LeaderboardEntry') || node.models[0];
+                  if (entry && entry.player && entry.score !== undefined && entry.score > 0 && rank > 0) {
+                    highscores.push({
+                      rank: rank,
+                      player: entry.player,
+                      score: parseInt(entry.score) || 0,
+                    });
+                  }
+                }
+              });
+              console.log(`GraphQL: Found ${highscores.length} entries for mode ${currentLeaderboardMode}`);
+            }
+          } catch (graphqlError) {
+            console.warn('GraphQL query failed, trying REST API:', graphqlError);
+            
+            // Fallback: Use REST API to get entities filtered by mode
+            // Mode is first key (index 0), rank is second key (index 1)
+            const restResponse = await fetch(`http://localhost:8080/entities?model=di-LeaderboardEntry&limit=100`);
+            if (restResponse.ok) {
+              const restData = await restResponse.json();
+              // Parse REST response structure (may vary)
+              if (Array.isArray(restData)) {
+                restData.forEach((item) => {
+                  // Mode is first key, rank is second key
+                  let mode = -1;
+                  let rank = 0;
+                  if (item.keys && item.keys.length > 0) {
+                    mode = parseInt(item.keys[0]) || -1;
+                    if (item.keys.length > 1) {
+                      rank = parseInt(item.keys[1]) || 0;
+                    }
+                  }
+                  // Only include entries for the current leaderboard mode
+                  if (mode === currentLeaderboardMode && item.models && item.models.length > 0) {
+                    const entry = item.models.find(m => m.__typename === 'di_LeaderboardEntry');
+                    if (entry && entry.player && entry.score !== undefined && entry.score > 0 && rank > 0) {
+                      highscores.push({
+                        rank: rank,
+                        player: entry.player,
+                        score: parseInt(entry.score) || 0,
+                      });
+                    }
+                  }
+                });
+              }
+            } else {
+              throw graphqlError; // Re-throw original error if REST also fails
+            }
+          }
+
+          // Sort by rank (ascending, since ranks 1-10 are already ordered on-chain)
+          // Filter out any invalid entries (rank 0 or missing rank)
+          highscores = highscores.filter(e => e.rank > 0 && e.rank <= 10);
+          highscores.sort((a, b) => a.rank - b.rank);
+          const top10 = highscores.slice(0, 10);
+
+          // Display leaderboard
+          leaderboardList.innerHTML = '';
+          if (top10.length === 0) {
+            leaderboardList.innerHTML = `
+              <div class="text-center py-8 text-slate-400">
+                <p>No players on the leaderboard yet. Be the first!</p>
+              </div>
+            `;
+          } else {
+            top10.forEach((entry) => {
+              const rank = entry.rank || 0;
+              const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '';
+              const row = document.createElement('div');
+              row.className = `grid grid-cols-12 gap-2 px-3 py-2 rounded ${
+                rank <= 3 ? 'bg-slate-800/70' : 'bg-slate-800/40'
+              } hover:bg-slate-700/50 transition-colors`;
+              row.innerHTML = `
+                <div class="col-span-1 text-center text-sm font-semibold ${rank <= 3 ? 'text-yellow-400' : 'text-slate-300'}">
+                  ${medal} ${rank}
+                </div>
+                <div class="col-span-7 text-sm text-slate-300 font-mono break-all">
+                  ${formatAddress(entry.player)}
+                </div>
+                <div class="col-span-4 text-right text-sm font-semibold ${rank <= 3 ? 'text-yellow-400' : 'text-pink-400'}">
+                  ${entry.score.toLocaleString()}
+                </div>
+              `;
+              leaderboardList.appendChild(row);
+            });
+          }
+
+          // Show content
+          leaderboardLoading.classList.add('hidden');
+          leaderboardContent.classList.remove('hidden');
+        } catch (error) {
+          console.error('Failed to fetch leaderboard:', error);
+          leaderboardLoading.classList.add('hidden');
+          leaderboardError.classList.remove('hidden');
+        }
+      }
+
+      function openLeaderboardModal() {
+        if (leaderboardModal) {
+          leaderboardModal.classList.remove('hidden');
+          leaderboardModal.classList.add('flex');
+          fetchLeaderboard();
+        }
+      }
+
+      function closeLeaderboardModalHandler() {
+        if (leaderboardModal) {
+          leaderboardModal.classList.add('hidden');
+          leaderboardModal.classList.remove('flex');
+        }
+      }
+
+      if (leaderboardButton) {
+        leaderboardButton.addEventListener('click', openLeaderboardModal);
+      }
+
+      if (closeLeaderboardModal) {
+        closeLeaderboardModal.addEventListener('click', closeLeaderboardModalHandler);
+      }
+
+      // Close modal on Escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && leaderboardModal && !leaderboardModal.classList.contains('hidden')) {
+          closeLeaderboardModalHandler();
+        }
+      });
+
+      // Close modal when clicking outside
+      if (leaderboardModal) {
+        leaderboardModal.addEventListener('click', (e) => {
+          if (e.target === leaderboardModal) {
+            closeLeaderboardModalHandler();
+          }
+        });
+      }
+
+      const DOMAIN_SEPERATOR = {
+        name: 'dojo-intro',
+        version: '1.0',
+        chainId: 'KATANA',
+        revision: '1',
+      };
+
+      async function run(account) {
+        const torii = await init({
+          client: {
+            worldAddress: manifest.world.address,
+            toriiUrl: 'http://localhost:8080',
+          },
+          domain: DOMAIN_SEPERATOR,
+        });
+
+        initGame(account, manifest, torii);
+
+        // Subscribe: per-player models (Highscore has composite keys so it's fetched separately)
+        const [_, subPlayer] = await torii.subscribeEntityQuery({
+          query: new ToriiQueryBuilder().withClause(
+            KeysClause(['di-Position', 'di-PlayerState'], [account.address], 'FixedLen').build(),
+          ),
+          callback: ({ data, error }) => {
+            if (data) updateFromEntitiesData(data);
+            if (error) console.error(error);
+          },
+        });
+
+        // Subscribe: global singletons (id = 0)
+        const [__, subGlobal] = await torii.subscribeEntityQuery({
+          query: new ToriiQueryBuilder().withClause(
+            KeysClause(['di-Apple', 'di-PowerUp'], ['0'], 'FixedLen').build(),
+          ),
+          callback: ({ data, error }) => {
+            if (data) updateFromEntitiesData(data);
+            if (error) console.error(error);
+          },
+        });
+
+        // Unsubscribe on window exit
+        window.addEventListener('beforeunload', () => {
+          if (subPlayer) subPlayer.cancel();
+          if (subGlobal) subGlobal.cancel();
+        });
+      }
+
+      const controller = new Controller(controllerOpts);
+
+      // Ensure controller button exists before setting onclick
+      const controllerButton = document.getElementById('controller-button');
+      if (controllerButton) {
+        controllerButton.onclick = async () => {
+          try {
+            controllerButton.textContent = 'Connecting...';
+            controllerButton.style.backgroundColor = '#f59e0b';
+            controllerButton.disabled = true;
+            
+            let account = await controller.connect();
+
+            if (!account) {
+              throw new Error('Controller.connect() returned undefined - login may have been cancelled');
+            }
+
+            if (!account.address) {
+              console.warn('Account object:', account);
+              throw new Error('Account missing address property - please try connecting again');
+            }
+            
+            console.log('Successfully connected with account:', account.address);
+
+            controllerButton.textContent = 'Connected';
+            controllerButton.style.backgroundColor = '#4CAF50';
+            controllerButton.disabled = false;
+            document.getElementById('start-button').disabled = false;
+
+            run(account).catch((error) => {
+              console.error('Error initializing game:', error);
+              controllerButton.textContent = 'Initialization Error';
+              controllerButton.style.backgroundColor = '#f44336';
+            });
+          } catch (error) {
+            console.error('Failed to connect:', error);
+            controllerButton.textContent = 'Connection Failed';
+            controllerButton.style.backgroundColor = '#f44336';
+            controllerButton.disabled = false;
+            
+            // Show user-friendly error message
+            if (error.message && error.message.includes('cancelled')) {
+              controllerButton.textContent = 'Login Cancelled';
+            }
+          }
+        };
+      } else {
+        console.error('Controller button not found!');
+      }
+      
+      // AI Mode selection
+      let selectedMode = 0; // Default to Easy
+      let currentLeaderboardMode = 0; // Default to Easy for leaderboard
+      
+      // Initialize mode select dropdown
+      const modeSelect = document.getElementById('ai-mode-select');
+      const modeDescText = document.getElementById('mode-desc-text');
+      
+      function updateModeDescription(mode) {
+        if (!modeDescText) return;
+        const descriptions = [
+          { text: 'Slower AI speed', color: 'text-blue-400' },
+          { text: 'Medium AI speed', color: 'text-yellow-400' },
+          { text: 'Faster AI speed, chases powerups', color: 'text-red-400' }
+        ];
+        modeDescText.textContent = descriptions[mode].text;
+        modeDescText.className = descriptions[mode].color;
+      }
+      
+      if (modeSelect) {
+        modeSelect.value = '0'; // Default to Easy
+        updateModeDescription(0);
+        modeSelect.addEventListener('change', function() {
+          // Check if game is active by checking if the select is disabled
+          if (!this.disabled) {
+            selectedMode = parseInt(this.value);
+            updateModeDescription(selectedMode);
+            console.log('AI Mode selected:', selectedMode, ['Easy', 'Medium', 'Hard'][selectedMode]);
+          }
+        });
+      }
+      
+      // Make fetchLeaderboard globally accessible
+      window.fetchLeaderboard = fetchLeaderboard;
+      
+      function switchLeaderboardMode(mode) {
+        console.log('Switching leaderboard mode to:', mode, ['Easy', 'Medium', 'Hard'][mode]);
+        currentLeaderboardMode = mode;
+        
+        // Update tab styles
+        const easyBtn = document.getElementById('leaderboard-mode-easy');
+        const mediumBtn = document.getElementById('leaderboard-mode-medium');
+        const hardBtn = document.getElementById('leaderboard-mode-hard');
+        
+        if (!easyBtn || !mediumBtn || !hardBtn) {
+          console.error('Leaderboard mode buttons not found!');
+          return;
+        }
+        
+        // Reset all buttons
+        easyBtn.classList.remove('text-blue-400', 'border-blue-400', 'border-b-2');
+        mediumBtn.classList.remove('text-yellow-400', 'border-yellow-400', 'border-b-2');
+        hardBtn.classList.remove('text-red-400', 'border-red-400', 'border-b-2');
+        
+        easyBtn.classList.add('text-slate-400');
+        mediumBtn.classList.add('text-slate-400');
+        hardBtn.classList.add('text-slate-400');
+        
+        // Activate selected button
+        if (mode === 0) {
+          easyBtn.classList.remove('text-slate-400');
+          easyBtn.classList.add('text-blue-400', 'border-blue-400', 'border-b-2');
+        } else if (mode === 1) {
+          mediumBtn.classList.remove('text-slate-400');
+          mediumBtn.classList.add('text-yellow-400', 'border-yellow-400', 'border-b-2');
+        } else if (mode === 2) {
+          hardBtn.classList.remove('text-slate-400');
+          hardBtn.classList.add('text-red-400', 'border-red-400', 'border-b-2');
+        }
+        
+        // Refresh leaderboard for selected mode
+        console.log('Refreshing leaderboard for mode:', mode);
+        fetchLeaderboard();
+      }
+      
+      // Make switchLeaderboardMode globally accessible
+      window.switchLeaderboardMode = switchLeaderboardMode;
+      
+      // Mode select is initialized above with default value
+    </script>
+  </body>
+</html>
